@@ -20,14 +20,26 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ.get(
-    'DJANGO_SECRET_KEY',
-    'django-insecure-c+jdt$^c!f@wfji^_pv_8(^^sm=jud^j*#qm53=^)7b@9790vg',
-)
-
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get('DJANGO_DEBUG', '0') == '1'
+
+# SECURITY WARNING: keep the secret key used in production secret!
+# There is no built-in fallback: a key committed to git is public.
+#   DJANGO_SECRET_KEY set           -> use it
+#   not set, DEBUG on (local dev)   -> a random key per start (sessions reset on restart)
+#   not set, DEBUG off              -> refuse to start
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', '')
+if not SECRET_KEY:
+    if DEBUG:
+        from django.core.management.utils import get_random_secret_key
+        SECRET_KEY = get_random_secret_key()
+    else:
+        from django.core.exceptions import ImproperlyConfigured
+        raise ImproperlyConfigured(
+            'DJANGO_SECRET_KEY is not set. Generate one with: python -c "from '
+            'django.core.management.utils import get_random_secret_key as g; print(g())"'
+            ' (or run locally with DJANGO_DEBUG=1).'
+        )
 
 # Invite-only mode: nobody gets in without a personal link (python manage.py invites).
 # Turn on whenever the server is reachable from outside: DJANGO_INVITES=1.
