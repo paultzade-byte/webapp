@@ -5,9 +5,10 @@ Realtime multiplayer clicker on Django + Channels. Owner talks in Ukrainian; rep
 - Game rules: `tasks/game.py` (pure sync functions, the source of truth).
 - Bot strategy: `tasks/bot.py`. WebSocket glue: `tasks/consumers.py`. Client: `tasks/static/tasks/js/app.js`.
 - Tunables: `GAME` dict in `config/settings.py`.
-- Tests: `DJANGO_DEBUG=1 python manage.py test tasks` (DEBUG is off by default and there is no
-  built-in SECRET_KEY: without `DJANGO_SECRET_KEY` and DEBUG the settings refuse to load). Tests drive time by passing `now=` and switch the
+- Tests: `python manage.py test tasks`. Tests drive time by passing `now=` and switch the
   background loops off with `TICK_SECONDS = 0`.
+- No secrets in git: SECRET_KEY comes from `DJANGO_SECRET_KEY` or a private file outside the repo
+  (`~/.config/djangogo/secret_key`, auto-generated). DEBUG is off by default.
 - Never send `Game.secret`, cards, shields, the rob privilege or session keys in `snapshot()`.
 
 ## Owner's core rule (do not break)

@@ -24,22 +24,32 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 DEBUG = os.environ.get('DJANGO_DEBUG', '0') == '1'
 
 # SECURITY WARNING: keep the secret key used in production secret!
-# There is no built-in fallback: a key committed to git is public.
-#   DJANGO_SECRET_KEY set           -> use it
-#   not set, DEBUG on (local dev)   -> a random key per start (sessions reset on restart)
-#   not set, DEBUG off              -> refuse to start
-SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', '')
-if not SECRET_KEY:
-    if DEBUG:
+# There is no built-in key: one committed to git is public.
+#   DJANGO_SECRET_KEY set -> use it
+#   otherwise             -> read it from a private file outside the repo
+#                            (DJANGO_SECRET_KEY_FILE, default ~/.config/djangogo/secret_key),
+#                            generating it on the first start (mode 0600)
+def _load_secret_key():
+    key = os.environ.get('DJANGO_SECRET_KEY', '').strip()
+    if key:
+        return key
+    path = Path(os.environ.get(
+        'DJANGO_SECRET_KEY_FILE', Path.home() / '.config' / 'djangogo' / 'secret_key'
+    )).expanduser()
+    if not path.exists():
         from django.core.management.utils import get_random_secret_key
-        SECRET_KEY = get_random_secret_key()
-    else:
+        path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, 'w') as f:
+            f.write(get_random_secret_key() + '\n')
+    key = path.read_text().strip()
+    if len(key) < 50:
         from django.core.exceptions import ImproperlyConfigured
-        raise ImproperlyConfigured(
-            'DJANGO_SECRET_KEY is not set. Generate one with: python -c "from '
-            'django.core.management.utils import get_random_secret_key as g; print(g())"'
-            ' (or run locally with DJANGO_DEBUG=1).'
-        )
+        raise ImproperlyConfigured(f'Secret key in {path} is too short; delete the file to regenerate it.')
+    return key
+
+
+SECRET_KEY = _load_secret_key()
 
 # Invite-only mode: nobody gets in without a personal link (python manage.py invites).
 # Turn on whenever the server is reachable from outside: DJANGO_INVITES=1.
