@@ -39,9 +39,20 @@ def _load_secret_key():
     if not path.exists():
         from django.core.management.utils import get_random_secret_key
         path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        with os.fdopen(fd, 'w') as f:
-            f.write(get_random_secret_key() + '\n')
+        import tempfile
+        # write a temp file, then link it in: readers never see a half-written key,
+        # and if another process (worker, parallel test) won the race, keep its key
+        fd, tmp = tempfile.mkstemp(dir=path.parent)  # mode 0600
+        try:
+            with os.fdopen(fd, 'w') as f:
+                f.write(get_random_secret_key() + '\n')
+            os.link(tmp, path)
+        except FileExistsError:
+            pass
+        finally:
+            os.unlink(tmp)
+    if path.stat().st_mode & 0o077:
+        path.chmod(0o600)  # nobody but the owner may read the key
     key = path.read_text().strip()
     if len(key) < 50:
         from django.core.exceptions import ImproperlyConfigured
