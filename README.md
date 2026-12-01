@@ -48,27 +48,41 @@
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python manage.py migrate
-python manage.py runserver 0.0.0.0:8000
+DJANGO_DEBUG=1 python manage.py runserver 0.0.0.0:8000
 ```
 
+`DJANGO_DEBUG=1` тільки для локальної розробки: без `DJANGO_SECRET_KEY` ключ тоді
+генерується заново на кожен старт (сесії скидаються після перезапуску). Без DEBUG і без
+`DJANGO_SECRET_KEY` сервер не стартує — вбудованого ключа в коді немає.
+
 Redis не обов'язковий. Без нього працює in-memory channel layer (тільки для одного процесу).
-Щоб підключити Redis: `REDIS_URL=redis://127.0.0.1:6379 python manage.py runserver`.
+Щоб підключити Redis: `REDIS_URL=redis://127.0.0.1:6379 DJANGO_DEBUG=1 python manage.py runserver`.
 
 Інші змінні: `DJANGO_ALLOWED_HOSTS`, `DJANGO_DEBUG`, `DJANGO_SECRET_KEY`.
 
-Тести: `python manage.py test tasks`
+Тести: `DJANGO_DEBUG=1 python manage.py test tasks`
 
 ## Гра з родичами: тільки за запрошенням
 
 Коли сервер видно ззовні (тунель тощо), вмикай режим запрошень: без особистого посилання
 будь-яка сторінка і WebSocket відповідають 404.
 
+Спершу один раз згенеруй секретний ключ і тримай його лише у своєму середовищі (не в git):
+
 ```bash
-DJANGO_INVITES=1 python manage.py runserver 0.0.0.0:8000
+python -c "from django.core.management.utils import get_random_secret_key as g; print(g())"
+```
+
+```bash
+export DJANGO_SECRET_KEY='<згенерований ключ>'
+DJANGO_INVITES=1 DJANGO_DEBUG=0 python manage.py runserver --insecure 0.0.0.0:8000
 python manage.py invites --count 10 --hours 24 --base https://<адреса-сервера>   # 10 посилань
 python manage.py invites --list          # хто вже відкрив
 python manage.py invites --revoke-all    # вбити всі посилання зараз
 ```
+
+`--insecure` потрібен лише для того, щоб `runserver` роздавав CSS/JS при вимкненому DEBUG
+(сторінки помилок він не вмикає). Після зміни ключа всі, хто був залогінений, вийдуть — це нормально.
 
 Посилання виду `https://<сервер>/<код>` скидаєш у Telegram. Людина відкриває його, вводить ім'я і грає.
 Кожне посилання працює максимум на 2 пристроях (вбудований браузер Telegram + звичайний), а після
