@@ -27,7 +27,7 @@ SECRET_KEY = os.environ.get(
 )
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.environ.get('DJANGO_DEBUG', '1') == '1'
+DEBUG = os.environ.get('DJANGO_DEBUG', '0') == '1'
 
 # Invite-only mode: nobody gets in without a personal link (python manage.py invites).
 # Turn on whenever the server is reachable from outside: DJANGO_INVITES=1.
