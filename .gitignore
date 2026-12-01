@@ -23,9 +23,15 @@ Thumbs.db
 
 # 6. Файли з секретами, паролями чи локальними налаштуваннями
 .env
+.env.*
+*.pem
+*.key
+.claude/settings.local.json
 
 # 7. data bases trashe
 *.sqlite3
+*.sqlite3.bak*
+*.bak
 *.sqlite3-journal
 *.sqlite-journal
 *.sqlite-wal
